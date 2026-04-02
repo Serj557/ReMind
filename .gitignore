@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build
+client/dist/
+dist/
+
+# Env & secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.sw?
+
+# Python (если генерируете отчёты)
+__pycache__/
+*.pyc
+.venv/
