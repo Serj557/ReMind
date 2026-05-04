@@ -20,6 +20,19 @@ export type QuizQuestion = {
   options: { id: string; text: string; order: number }[];
 };
 export type QuizResult = { quizId: string; bestScore: number; maxScore: number; perfect: boolean };
+export type AdminTopic = {
+  id: string;
+  slug: string;
+  title: string;
+  order: number;
+  created_at: string;
+  updated_at: string;
+};
+export type AdminLessonDraft = {
+  id?: string;
+  title: string;
+  contentMd: string;
+};
 
 async function apiFetch(input: string, init?: RequestInit) {
   const res = await fetch(`${API_BASE}${input}`, {
@@ -190,5 +203,168 @@ export async function getMyQuizResults(): Promise<QuizResult[]> {
   if (!res.ok) throw new Error("Failed to load results");
   const data = (await res.json()) as { results: QuizResult[] };
   return data.results;
+}
+
+export async function adminGetTopics(): Promise<AdminTopic[]> {
+  const res = await apiFetch(`/api/admin/topics`);
+  if (res.status === 401 || res.status === 403) throw new Error("Forbidden");
+  if (!res.ok) throw new Error("Failed to load admin topics");
+  const data = (await res.json()) as { topics: AdminTopic[] };
+  return data.topics;
+}
+
+export async function adminCreateTopic(input: {
+  slug: string;
+  title: string;
+  order?: number;
+}): Promise<{ id: string; slug: string; title: string; order: number }> {
+  const res = await apiFetch(`/api/admin/topics`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Create topic failed");
+  return (JSON.parse(text) as { topic: { id: string; slug: string; title: string; order: number } }).topic;
+}
+
+export async function adminUpdateTopic(
+  topicId: string,
+  input: { slug?: string; title?: string; order?: number }
+): Promise<{ id: string; slug: string; title: string; order: number }> {
+  const res = await apiFetch(`/api/admin/topics/${topicId}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Update topic failed");
+  return (JSON.parse(text) as { topic: { id: string; slug: string; title: string; order: number } }).topic;
+}
+
+export async function adminDeleteTopic(topicId: string): Promise<void> {
+  const res = await apiFetch(`/api/admin/topics/${topicId}`, { method: "DELETE" });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Delete topic failed");
+}
+
+export async function adminCreateTopicWithLessons(input: {
+  title: string;
+  lessons: Array<{ title: string; contentMd: string }>;
+}): Promise<{ topic: { id: string; slug: string; title: string; order: number }; lessons: unknown[] }> {
+  const res = await apiFetch(`/api/admin/topics`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      title: input.title,
+      lessons: input.lessons.map((l, idx) => ({
+        title: l.title,
+        contentMd: l.contentMd,
+        order: idx + 1
+      }))
+    })
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Create topic failed");
+  return JSON.parse(text) as { topic: { id: string; slug: string; title: string; order: number }; lessons: unknown[] };
+}
+
+export async function adminGetTopicFullBySlug(slug: string): Promise<{
+  topic: { id: string; slug: string; title: string; order: number };
+  lessons: Array<{ id: string; slug: string; title: string; contentMd: string; order: number; isPublic: boolean }>;
+}> {
+  const res = await apiFetch(`/api/admin/topics/by-slug/${slug}`);
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Failed to load topic");
+  return JSON.parse(text) as {
+    topic: { id: string; slug: string; title: string; order: number };
+    lessons: Array<{ id: string; slug: string; title: string; contentMd: string; order: number; isPublic: boolean }>;
+  };
+}
+
+export async function adminSaveTopicFull(
+  topicId: string,
+  input: {
+    title: string;
+    lessons: Array<{ id?: string; title: string; contentMd: string; order: number; isPublic?: boolean }>;
+  }
+): Promise<{
+  topic: { id: string; slug: string; title: string; order: number };
+  lessons: Array<{ id: string; slug: string; title: string; contentMd: string; order: number; isPublic: boolean }>;
+}> {
+  const res = await apiFetch(`/api/admin/topics/${topicId}/full`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      title: input.title,
+      lessons: input.lessons
+    })
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Save failed");
+  return JSON.parse(text) as {
+    topic: { id: string; slug: string; title: string; order: number };
+    lessons: Array<{ id: string; slug: string; title: string; contentMd: string; order: number; isPublic: boolean }>;
+  };
+}
+
+export type AdminQuizDraft = {
+  title: string;
+  description: string;
+  questions: Array<{
+    prompt: string;
+    options: Array<{ text: string; isCorrect: boolean }>;
+  }>;
+};
+
+export async function adminGetTopicQuiz(topicId: string): Promise<{
+  quiz:
+    | null
+    | {
+        id: string;
+        title: string;
+        description: string | null;
+        isPublished: boolean;
+        questions: Array<{
+          id: string;
+          prompt: string;
+          order: number;
+          options: Array<{ id: string; text: string; order: number; isCorrect: boolean }>;
+        }>;
+      };
+}> {
+  const res = await apiFetch(`/api/admin/topics/${topicId}/quiz`);
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Failed to load quiz");
+  return JSON.parse(text) as {
+    quiz:
+      | null
+      | {
+          id: string;
+          title: string;
+          description: string | null;
+          isPublished: boolean;
+          questions: Array<{
+            id: string;
+            prompt: string;
+            order: number;
+            options: Array<{ id: string; text: string; order: number; isCorrect: boolean }>;
+          }>;
+        };
+  };
+}
+
+export async function adminSaveTopicQuiz(topicId: string, quiz: AdminQuizDraft): Promise<void> {
+  const res = await apiFetch(`/api/admin/topics/${topicId}/quiz`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      title: quiz.title,
+      description: quiz.description || null,
+      questions: quiz.questions
+    })
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || "Save quiz failed");
 }
 

@@ -15,3 +15,22 @@ export async function query(text, params) {
   return res;
 }
 
+export async function tx(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const res = await fn((text, params) => client.query(text, params));
+    await client.query("commit");
+    return res;
+  } catch (e) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // ignore rollback errors
+    }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+

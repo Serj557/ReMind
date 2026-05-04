@@ -2,6 +2,7 @@ import type { PropsWithChildren } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../auth/AuthContext";
+import { LogoMark } from "../components/LogoMark";
 
 export function Shell({ children }: PropsWithChildren) {
   const location = useLocation();
@@ -22,7 +23,7 @@ export function Shell({ children }: PropsWithChildren) {
       <header className="sticky top-0 z-50 border-b border-white/10 bg-rm-bg/65 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link to="/" className="group flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#d8c7a5] to-[#b08d57] shadow-glow" />
+            <LogoMark />
             <div className="leading-tight">
               <div className="font-display text-sm font-semibold tracking-[0.12em] uppercase text-white/90">
                 ReMind
