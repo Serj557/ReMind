@@ -23,7 +23,7 @@ export function Shell({ children }: PropsWithChildren) {
       <header className="sticky top-0 z-50 border-b border-white/10 bg-rm-bg/65 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link to="/" className="group flex items-center gap-3">
-            <LogoMark />
+            <LogoMark size={44} />
             <div className="leading-tight">
               <div className="font-display text-sm font-semibold tracking-[0.12em] uppercase text-white/90">
                 ReMind

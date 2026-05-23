@@ -1,5 +1,5 @@
 import { verifyToken } from "./auth.js";
-import { query } from "./db.js";
+import { findById } from "./repositories/usersRepository.js";
 
 export function requireAuth() {
   return async (req, res, next) => {
@@ -16,13 +16,7 @@ export function requireAuth() {
       const userId = decoded?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-      const { rows } = await query(
-        `select id, email, role
-         from users
-         where id = $1`,
-        [userId]
-      );
-      const user = rows[0];
+      const user = await findById(userId);
       if (!user) return res.status(401).json({ error: "Unauthorized" });
 
       req.user = user;
